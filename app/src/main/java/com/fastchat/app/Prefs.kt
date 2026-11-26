@@ -64,6 +64,13 @@ object Prefs {
     fun setNames(ctx: Context, l: List<String>) =
         sp(ctx).edit().putString("names", l.joinToString("\n")).apply()
 
+    /** Show the mic button everywhere (not only when a text box is open). Needed for calling by voice. */
+    fun alwaysMic(ctx: Context): Boolean = sp(ctx).getBoolean("always_mic", true)
+    fun setAlwaysMic(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("always_mic", v).apply()
+    fun bubbleX(ctx: Context, def: Int): Int = sp(ctx).getInt("bub_x", def)
+    fun bubbleY(ctx: Context, def: Int): Int = sp(ctx).getInt("bub_y", def)
+    fun setBubblePos(ctx: Context, x: Int, y: Int) = sp(ctx).edit().putInt("bub_x", x).putInt("bub_y", y).apply()
+
     fun config(ctx: Context) = ReminderConfig(dayTimes(ctx), lead(ctx), alsoLead(ctx))
 
     // ---- History of inserted texts ----

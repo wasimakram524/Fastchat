@@ -129,7 +129,7 @@ class HomeScreen(private val act: MainActivity) {
         )
         section(
             "Call by voice (like Siri)",
-            "1) Tap a text box in any app, tap the 🎤 and say \"Call Ibrahim\" or \"फराज सर को कॉल करो\".\n" +
+            "1) Tap the 🎤 button (it stays on your screen, drag it anywhere) and say \"Call Ibrahim\" or \"फराज सर को कॉल करो\".\n" +
                 "2) The card opens on the 📞 Call tab and shows the contact it found.\n" +
                 "3) If only one contact matches, FastChat calls in 3 seconds. Tap Cancel to stop it.\n" +
                 "4) If more than one matches, tap Next ▸ to choose, then tap 📞 Call.\n" +

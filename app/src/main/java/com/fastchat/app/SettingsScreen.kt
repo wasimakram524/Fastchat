@@ -92,6 +92,17 @@ class SettingsScreen(private val act: MainActivity) {
         }
         body.addTo(sync, MATCH, WRAP, 0f, 0, 0, 0, 14)
 
+        // ---- Mic button ----
+        val micCard = act.card()
+        micCard.addView(act.label("Mic button", 18f, C.text, true))
+        val always = CheckBox(act)
+        always.text = "Always show the mic button, not only when typing (needed to call people by voice)"
+        always.isChecked = Prefs.alwaysMic(act)
+        always.setOnCheckedChangeListener { _, c -> Prefs.setAlwaysMic(act, c) }
+        micCard.addTo(always, MATCH, WRAP, 0f, 0, 6, 0, 0)
+        micCard.addTo(act.label("Drag the button to move it anywhere on the screen.", 13f, C.muted), MATCH, WRAP, 0f, 0, 4, 0, 0)
+        body.addTo(micCard, MATCH, WRAP, 0f, 0, 0, 0, 14)
+
         // ---- Names ----
         val namesCard = act.card()
         namesCard.addView(act.label("Names", 18f, C.text, true))

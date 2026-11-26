@@ -18,6 +18,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.DisplayMetrics
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
@@ -230,7 +231,7 @@ class BubbleService : AccessibilityService() {
 
     private fun refresh() {
         if (state != 0) return
-        if (focusedInput() != null) showBubble() else hideBubble()
+        if (focusedInput() != null || Prefs.alwaysMic(this)) showBubble() else hideBubble()
     }
 
     // ---------------------------------------------------------------- bubble
@@ -243,9 +244,51 @@ class BubbleService : AccessibilityService() {
         b.gravity = Gravity.CENTER
         b.setTextColor(Color.WHITE)
         b.background = rounded(C.primary, 30)
-        b.setOnClickListener { startRecording() }
         bubble = b
-        addView(b, overlayParams(dp(56), dp(56), Gravity.TOP or Gravity.END, dp(6), (screenH() * 0.13f).toInt()))
+        val p = overlayParams(
+            dp(56), dp(56), Gravity.TOP or Gravity.END,
+            Prefs.bubbleX(this, dp(6)), Prefs.bubbleY(this, (screenH() * 0.13f).toInt())
+        )
+        // tap = speak, drag = move the button anywhere
+        var downX = 0f
+        var downY = 0f
+        var startX = 0
+        var startY = 0
+        var dragged = false
+        b.setOnTouchListener { _, e ->
+            when (e.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = e.rawX
+                    downY = e.rawY
+                    startX = p.x
+                    startY = p.y
+                    dragged = false
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = e.rawX - downX
+                    val dy = e.rawY - downY
+                    if (!dragged && (Math.abs(dx) > dp(8) || Math.abs(dy) > dp(8))) dragged = true
+                    if (dragged) {
+                        val maxX = resources.displayMetrics.widthPixels - dp(56)
+                        p.x = (startX - dx).toInt().coerceIn(0, maxX)
+                        p.y = (startY + dy).toInt().coerceIn(0, screenH() - dp(56))
+                        try {
+                            wm.updateViewLayout(b, p)
+                        } catch (ex: Exception) {
+                            // ignore
+                        }
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (dragged) Prefs.setBubblePos(this, p.x, p.y) else startRecording()
+                    true
+                }
+                else -> false
+            }
+        }
+        addView(b, p)
     }
 
     private fun hideBubble() {
@@ -506,7 +549,7 @@ class BubbleService : AccessibilityService() {
         card = outer
 
         val sh = screenH()
-        val kb = imeTop() ?: (sh * 0.55f).toInt()
+        val kb = imeTop() ?: (if (focusedInput() == null) sh - dp(16) else (sh * 0.55f).toInt())
         addView(outer, overlayParams(resources.displayMetrics.widthPixels - dp(24), WindowManager.LayoutParams.WRAP_CONTENT,
             Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, 0, sh - kb + dp(8)))
     }
