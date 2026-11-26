@@ -1,0 +1,72 @@
+package com.fastchat.app
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalTime
+
+object Prefs {
+    private fun sp(ctx: Context) = ctx.getSharedPreferences("fastchat", Context.MODE_PRIVATE)
+
+    fun dayTimes(ctx: Context): List<LocalTime> {
+        val s = sp(ctx).getString("day_times", "06:00,18:00,19:00") ?: "06:00,18:00,19:00"
+        val list = s.split(",").mapNotNull { runCatching { LocalTime.parse(it.trim()) }.getOrNull() }
+        return if (list.size == 3) list else listOf(LocalTime.of(6, 0), LocalTime.of(18, 0), LocalTime.of(19, 0))
+    }
+
+    fun setDayTime(ctx: Context, index: Int, t: LocalTime) {
+        val l = dayTimes(ctx).toMutableList()
+        l[index] = t
+        sp(ctx).edit().putString("day_times", l.joinToString(",") { it.toString() }).apply()
+    }
+
+    fun lead(ctx: Context): Int = sp(ctx).getInt("lead", 10)
+    fun setLead(ctx: Context, v: Int) = sp(ctx).edit().putInt("lead", v).apply()
+
+    fun alsoLead(ctx: Context): Boolean = sp(ctx).getBoolean("also_lead", true)
+    fun setAlsoLead(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("also_lead", v).apply()
+
+    fun syncPhone(ctx: Context): Boolean = sp(ctx).getBoolean("sync_phone", true)
+    fun setSyncPhone(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("sync_phone", v).apply()
+
+    fun calLang(ctx: Context): String = sp(ctx).getString("cal_lang", "hi-IN") ?: "hi-IN"
+    fun setCalLang(ctx: Context, v: String) = sp(ctx).edit().putString("cal_lang", v).apply()
+
+    fun imeLang(ctx: Context): String = sp(ctx).getString("ime_lang", "hi") ?: "hi"
+    fun setImeLang(ctx: Context, v: String) = sp(ctx).edit().putString("ime_lang", v).apply()
+
+    fun config(ctx: Context) = ReminderConfig(dayTimes(ctx), lead(ctx), alsoLead(ctx))
+
+    // ---- History of inserted texts ----
+    data class HistoryItem(val text: String, val ts: Long)
+
+    fun history(ctx: Context): List<HistoryItem> {
+        val out = ArrayList<HistoryItem>()
+        try {
+            val arr = JSONArray(sp(ctx).getString("history", "[]"))
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                out.add(HistoryItem(o.getString("t"), o.getLong("ts")))
+            }
+        } catch (e: Exception) {
+            // ignore
+        }
+        return out
+    }
+
+    fun addHistory(ctx: Context, text: String) {
+        if (text.isBlank()) return
+        val l = history(ctx).toMutableList()
+        l.add(0, HistoryItem(text, System.currentTimeMillis()))
+        val arr = JSONArray()
+        for (h in l.take(50)) {
+            val o = JSONObject()
+            o.put("t", h.text)
+            o.put("ts", h.ts)
+            arr.put(o)
+        }
+        sp(ctx).edit().putString("history", arr.toString()).apply()
+    }
+
+    fun clearHistory(ctx: Context) = sp(ctx).edit().remove("history").apply()
+}

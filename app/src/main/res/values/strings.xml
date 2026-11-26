@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_description">FastChat shows a floating mic button when you tap a text box. It types the text you speak into that box. FastChat does not read, collect or store anything else on your screen.</string>
+</resources>
