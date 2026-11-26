@@ -95,4 +95,23 @@ class LogicTest {
         val q = EventParser.parse("कल सुबह साढ़े सात बजे साइट पर जाना है", now)
         assertEquals(LocalTime.of(7, 30), q.time)
     }
+
+    @Test
+    fun callCommands() {
+        assertEquals("Ibrahim", CallParser.parse("Call Ibrahim"))
+        assertTrue(CallParser.isCommand("Call Ibrahim"))
+        assertEquals("फराज सर", CallParser.parse("फराज सर को कॉल करो"))
+        assertTrue(CallParser.isCommand("फराज सर को कॉल करो"))
+        assertTrue(CallParser.isCommand("Ibrahim ko call karo"))
+        assertTrue(!CallParser.isCommand("I will call you tomorrow"))
+        assertTrue(!CallParser.isCommand("Call me later"))
+    }
+
+    @Test
+    fun contactMatching() {
+        assertEquals(100, Contacts.matchScore("Ibrahim", "Ibrahim"))
+        assertTrue(Contacts.matchScore("Faraaz Sir", "Faraz Sir") >= 80)
+        assertTrue(Contacts.matchScore("Faraz", "Faraaz Khan") >= 60)
+        assertEquals(0, Contacts.matchScore("Ibrahim", "Suresh"))
+    }
 }

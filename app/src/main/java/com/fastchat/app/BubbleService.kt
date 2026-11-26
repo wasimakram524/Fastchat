@@ -107,16 +107,26 @@ class BubbleService : AccessibilityService() {
     private var footNormal: View? = null
     private var footCal: View? = null
     private val chips = ArrayList<TextView>()
-    private val modeNames = listOf("Neutral", "Casual", "Formal", "Hinglish", "हिंदी", "📅 Calendar")
+    private val modeNames = listOf("Neutral", "Casual", "Formal", "Hinglish", "हिंदी", "📅 Calendar", "📞 Call")
     private val calMode = 5
+    private val callMode = 6
     private val modeHints = listOf(
         "Neutral: clear, plain English",
         "Casual: friendly and relaxed, like texting a friend",
         "Formal: polite and professional",
         "Hinglish: Hindi written in English letters",
         "हिंदी: Hindi in Devanagari script",
-        "Calendar: say an event, tap Save, and FastChat reminds you"
+        "Calendar: say an event, tap Save, and FastChat reminds you",
+        "Call: say \"Call Ibrahim\" and FastChat dials your contact"
     )
+    private var footCall: View? = null
+    private var callNextBtn: TextView? = null
+    private var callCancelBtn: TextView? = null
+    private var callGoBtn: TextView? = null
+    private var callMatches: List<Contact> = emptyList()
+    private var callIdx = 0
+    private var callTimer: Runnable? = null
+    private var autoCall = false
     private var modeHint: TextView? = null
 
     private val refreshRun = Runnable { refresh() }
@@ -333,13 +343,21 @@ class BubbleService : AccessibilityService() {
         showCard()
         cardText?.text = ""
         cardStatus?.text = "Converting…"
+        val isCallCmd = CallParser.isCommand(text)
+        if (isCallCmd) {
+            mode = callMode
+            autoCall = true
+        }
         conv.prepare(text) { err ->
-            if (err != null) {
+            if (mode == callMode) {
+                // the Call tab is already showing
+            } else if (err != null) {
                 cardStatus?.text = err
             } else {
                 renderMode()
             }
         }
+        if (isCallCmd) renderMode()
     }
 
     private fun chip(text: String, onClick: () -> Unit): TextView {
@@ -452,6 +470,38 @@ class BubbleService : AccessibilityService() {
         footCal = footC
         inner.addTo(footC, MATCH, WRAP)
 
+        // footer for the call tab
+        val footK = LinearLayout(this)
+        footK.orientation = LinearLayout.HORIZONTAL
+        footK.gravity = Gravity.CENTER_VERTICAL
+        val nx = pill("Next ▸", C.darkChip, Color.WHITE) {
+            if (callMatches.isNotEmpty()) {
+                cancelCallTimer()
+                callIdx = (callIdx + 1) % callMatches.size
+                showCallMatch()
+            }
+        }
+        callNextBtn = nx
+        footK.addTo(nx, WRAP, WRAP)
+        footK.addTo(View(this), 0, 1, 1f)
+        val cn = pill("Cancel", C.darkChip, Color.WHITE) {
+            cancelCallTimer()
+            cardStatus?.text = "Cancelled. Tap Call when you are ready."
+            callCancelBtn?.visibility = View.GONE
+        }
+        callCancelBtn = cn
+        footK.addTo(cn, WRAP, WRAP, 0f, 0, 0, 8, 0)
+        val go = pill("📞 Call", Color.parseColor("#22C55E"), Color.WHITE) {
+            cancelCallTimer()
+            val c = callMatches.getOrNull(callIdx)
+            if (c != null) dial(c)
+        }
+        callGoBtn = go
+        footK.addTo(go, WRAP, WRAP)
+        footK.visibility = View.GONE
+        footCall = footK
+        inner.addTo(footK, MATCH, WRAP)
+
         outer.addView(inner)
         card = outer
 
@@ -473,10 +523,17 @@ class BubbleService : AccessibilityService() {
     private fun renderMode() {
         updateChips()
         val conv = converter ?: return
+        cancelCallTimer()
         val isCal = mode == calMode
-        footNormal?.visibility = if (isCal) View.GONE else View.VISIBLE
+        val isCall = mode == callMode
+        footNormal?.visibility = if (isCal || isCall) View.GONE else View.VISIBLE
         footCal?.visibility = if (isCal) View.VISIBLE else View.GONE
+        footCall?.visibility = if (isCall) View.VISIBLE else View.GONE
         cardStatus?.text = ""
+        if (isCall) {
+            showCallPreview()
+            return
+        }
         if (isCal) {
             if (calParsed == null) {
                 val p = EventParser.parse(conv.calendarSource())
@@ -560,13 +617,96 @@ class BubbleService : AccessibilityService() {
 
     // ---------------------------------------------------------------- card actions
 
+    // ---------------------------------------------------------------- call tab
+
+    private fun cancelCallTimer() {
+        val t = callTimer
+        if (t != null) main.removeCallbacks(t)
+        callTimer = null
+        callCancelBtn?.visibility = View.GONE
+    }
+
+    private fun showCallPreview() {
+        callMatches = emptyList()
+        callIdx = 0
+        callNextBtn?.visibility = View.GONE
+        callGoBtn?.visibility = View.GONE
+        val heard = converter?.transcript ?: ""
+        val spoken = CallParser.parse(heard) ?: heard
+        val auto = autoCall
+        autoCall = false
+        if (!Contacts.hasPermission(this)) {
+            cardText?.text = "📞 Calling by name needs Contacts access."
+            cardStatus?.text = "Open FastChat > Home > step 6 and tap Allow."
+            return
+        }
+        val found = Contacts.find(this, spoken)
+        callMatches = found
+        if (found.isEmpty()) {
+            cardText?.text = "📞 No contact found for \"" + spoken + "\""
+            cardStatus?.text = "Check the name in your Contacts, or say it again."
+            return
+        }
+        showCallMatch()
+        if (auto && found.size == 1) startCountdown(found[0])
+    }
+
+    private fun showCallMatch() {
+        val c = callMatches.getOrNull(callIdx) ?: return
+        cardText?.text = "📞 " + c.name + "\n" + c.number
+        callGoBtn?.visibility = View.VISIBLE
+        callCancelBtn?.visibility = View.GONE
+        if (callMatches.size > 1) {
+            callNextBtn?.visibility = View.VISIBLE
+            cardStatus?.text = callMatches.size.toString() + " contacts match. Tap Next to see the others."
+        } else {
+            callNextBtn?.visibility = View.GONE
+            cardStatus?.text = ""
+        }
+    }
+
+    private fun startCountdown(c: Contact) {
+        var n = 3
+        callCancelBtn?.visibility = View.VISIBLE
+        val r = object : Runnable {
+            override fun run() {
+                if (card == null || mode != callMode) return
+                if (n <= 0) {
+                    dial(c)
+                    return
+                }
+                cardStatus?.text = "Calling " + c.name + " in " + n + "…  tap Cancel to stop"
+                n--
+                main.postDelayed(this, 1000)
+            }
+        }
+        callTimer = r
+        main.post(r)
+    }
+
+    private fun dial(c: Contact) {
+        val uri = android.net.Uri.parse("tel:" + android.net.Uri.encode(c.number))
+        val action = if (Contacts.canCallDirectly(this)) Intent.ACTION_CALL else Intent.ACTION_DIAL
+        try {
+            startActivity(Intent(action, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            closeCard()
+        } catch (e: Exception) {
+            toast("Could not start the call")
+        }
+    }
+
     private fun closeCard() {
+        cancelCallTimer()
         removeView(card)
         card = null
         cardText = null
         cardStatus = null
         footNormal = null
         footCal = null
+        footCall = null
+        callNextBtn = null
+        callCancelBtn = null
+        callGoBtn = null
         state = 0
         refresh()
     }

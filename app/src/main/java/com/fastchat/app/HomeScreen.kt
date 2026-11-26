@@ -84,6 +84,9 @@ class HomeScreen(private val act: MainActivity) {
                 act.recreate()
             }
         }, MATCH, WRAP, 0f, 0, 12, 0, 0)
+        setup.addTo(stepRow("6. Allow calling by name (contacts)", Contacts.hasPermission(act) && Contacts.canCallDirectly(act), "Allow") {
+            act.requestPerms(arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE)) { _ -> act.recreate() }
+        }, MATCH, WRAP, 0f, 0, 10, 0, 0)
         body.addTo(setup, MATCH, WRAP, 0f, 0, 0, 0, 14)
 
         // ---- How to use ----
@@ -98,6 +101,7 @@ class HomeScreen(private val act: MainActivity) {
             "1) Microphone: tap Allow in step 1 above, then Allow on the Android popup. This lets FastChat hear you.\n" +
                 "2) Mic button: tap Open in step 2 → Installed apps → FastChat → switch On → Allow. This lets the 🎤 appear in other apps. If it says \"Restricted setting\", go to Phone Settings → Apps → FastChat → ⋮ → Allow restricted settings, then try again.\n" +
                 "3) Calendar and notifications: tap Allow in step 5. This saves events to your phone calendar and lets reminders ring.\n" +
+                "4) Contacts and calls: tap Allow in step 6 if you want to call people by voice.\n" +
                 "After this, open any app and tap a text box. The 🎤 icon appears on the right. Tap it and speak."
         )
         section(
@@ -122,6 +126,14 @@ class HomeScreen(private val act: MainActivity) {
             "1) Tap the message box, tap 🎤 and say it, for example \"Meeting with Faraaz Sir on 26 January 2027 at 8\" or \"Tonight at 8 message Faraaz hi\".\n" +
                 "2) Tap the 📅 Calendar tab on the card. You see the title, date, time and reminders.\n" +
                 "3) If the time is wrong, tap AM ⇄ PM. Then tap Save to calendar ✓."
+        )
+        section(
+            "Call by voice (like Siri)",
+            "1) Tap a text box in any app, tap the 🎤 and say \"Call Ibrahim\" or \"फराज सर को कॉल करो\".\n" +
+                "2) The card opens on the 📞 Call tab and shows the contact it found.\n" +
+                "3) If only one contact matches, FastChat calls in 3 seconds. Tap Cancel to stop it.\n" +
+                "4) If more than one matches, tap Next ▸ to choose, then tap 📞 Call.\n" +
+                "It matches names in Hindi or English, and ignores Sir, Madam, Bhai and Ji. Allow step 6 first."
         )
         section(
             "5. Reminders",
