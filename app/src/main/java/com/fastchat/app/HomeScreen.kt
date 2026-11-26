@@ -94,6 +94,13 @@ class HomeScreen(private val act: MainActivity) {
             how.addTo(act.label(text, 13f, C.muted), MATCH, WRAP, 0f, 0, 0, 0, 0)
         }
         section(
+            "First, give these permissions (one time)",
+            "1) Microphone: tap Allow in step 1 above, then Allow on the Android popup. This lets FastChat hear you.\n" +
+                "2) Mic button: tap Open in step 2 → Installed apps → FastChat → switch On → Allow. This lets the 🎤 appear in other apps. If it says \"Restricted setting\", go to Phone Settings → Apps → FastChat → ⋮ → Allow restricted settings, then try again.\n" +
+                "3) Calendar and notifications: tap Allow in step 5. This saves events to your phone calendar and lets reminders ring.\n" +
+                "After this, open any app and tap a text box. The 🎤 icon appears on the right. Tap it and speak."
+        )
+        section(
             "1. Speak and send in any app",
             "1) Open WhatsApp or any app and tap the message box.\n" +
                 "2) A round 🎤 button appears on the right. Tap it.\n" +
