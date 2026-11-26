@@ -88,22 +88,57 @@ class HomeScreen(private val act: MainActivity) {
 
         // ---- How to use ----
         val how = act.card()
-        how.addView(act.label("How to use", 18f, C.text, true))
-        how.addTo(
-            act.label(
-                "Open any chat and tap the message box. A round 🎤 button appears on the right. Tap it, speak, tap ✓. Pick Neutral, Casual, Formal, Hinglish or हिंदी, then tap Insert ↵ to put it in the chat and send.",
-                14f, C.muted
-            ), MATCH, WRAP, 0f, 0, 6, 0, 8
+        how.addView(act.label("How to use FastChat", 18f, C.text, true))
+        fun section(title: String, text: String) {
+            how.addTo(act.label(title, 15f, C.text, true), MATCH, WRAP, 0f, 0, 12, 0, 3)
+            how.addTo(act.label(text, 13f, C.muted), MATCH, WRAP, 0f, 0, 0, 0, 0)
+        }
+        section(
+            "1. Speak and send in any app",
+            "1) Open WhatsApp or any app and tap the message box.\n" +
+                "2) A round 🎤 button appears on the right. Tap it.\n" +
+                "3) Speak in your language, then tap ✓.\n" +
+                "4) The card opens with your text in English. Choose a mode, then tap Insert ↵. The text goes into the chat and is sent."
         )
-        how.addTo(act.label("What the buttons do", 15f, C.text, true), MATCH, WRAP, 0f, 0, 4, 0, 4)
-        how.addTo(
-            act.label(
-                "• Neutral: clear, plain English\n• Casual: friendly, like texting a friend\n• Formal: polite and professional\n• Hinglish: Hindi in English letters\n• हिंदी: Hindi in Devanagari\n• 📅 Calendar: say an event like \"Meeting with Faraaz Sir on 26 Jan at 8\" and tap Save. FastChat sets the reminders and adds it to your phone calendar.\n• Edit: change the text before inserting\n• ⧉ Copy: copy the text\n• Insert ↵: put the text in the chat and send it",
-                13f, C.muted
-            ), MATCH, WRAP, 0f, 0, 0, 0, 10
+        section(
+            "2. The modes",
+            "• Neutral: clear, plain English\n• Casual: friendly, like texting a friend\n• Formal: polite and professional\n" +
+                "• Hinglish: Hindi in English letters\n• हिंदी: Hindi in Devanagari\n" +
+                "The card remembers the mode you used last."
         )
+        section(
+            "3. Edit, copy, insert",
+            "• ✎ Edit: change the text before you insert it\n• ⧉ Copy: copy the text without inserting\n• Insert ↵: put it in the message box and send. It works in WhatsApp, SMS, email, Instagram and other apps. If an app has no send button FastChat can find, it just inserts the text.\n• ✕ at the top closes the card."
+        )
+        section(
+            "4. Save an event by voice (📅 Calendar tab on the card)",
+            "1) Tap the message box, tap 🎤 and say it, for example \"Meeting with Faraaz Sir on 26 January 2027 at 8\" or \"Tonight at 8 message Faraaz hi\".\n" +
+                "2) Tap the 📅 Calendar tab on the card. You see the title, date, time and reminders.\n" +
+                "3) If the time is wrong, tap AM ⇄ PM. Then tap Save to calendar ✓."
+        )
+        section(
+            "5. Reminders",
+            "• Event on a later day: reminders at 6 AM, 6 PM and 7 PM on that day, plus 10 minutes before.\n• Event today: one reminder 10 minutes before.\n• Change these times in Settings.\n• Events are also added to your phone calendar, which Google Calendar syncs. Allow it in step 5 above."
+        )
+        section(
+            "6. Calendar tab in the app",
+            "• Bottom tab Calendar: tap a date to see its events.\n• Type or speak an event at the bottom and tap Add. Check the details and confirm.\n• Tap ✕ on an event to delete it. Its reminders and phone calendar entry are removed too."
+        )
+        section(
+            "7. Sounds",
+            "Settings → Sounds. Choose one sound for meetings (rings like an alarm until you dismiss it) and a different sound for other reminders. Tap each one to hear the choices."
+        )
+        section(
+            "8. Names and special words",
+            "Settings → Names. Type a name once with the right spelling, for example Faraaz, and tap Add. FastChat then fixes similar spellings like Faraz or Pharaj."
+        )
+        section(
+            "9. Good to know",
+            "• Step 3 above sets the language you speak. Change it any time.\n• Step 4 downloads language packs once. After that, translation works without internet.\n• If the 🎤 does not appear after an update, switch FastChat off and on again in Accessibility.\n• Passwords are never read, and FastChat has no server. Your data stays on your phone."
+        )
+        how.addTo(act.label("Try it here", 15f, C.text, true), MATCH, WRAP, 0f, 0, 14, 0, 0)
         val et = EditText(act)
-        et.hint = "Try it here: tap this box"
+        et.hint = "Tap this box, then tap the 🎤"
         et.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
         et.minLines = 2
         how.addView(et)
