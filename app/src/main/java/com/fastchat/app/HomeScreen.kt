@@ -95,6 +95,13 @@ class HomeScreen(private val act: MainActivity) {
                 14f, C.muted
             ), MATCH, WRAP, 0f, 0, 6, 0, 8
         )
+        how.addTo(act.label("What the buttons do", 15f, C.text, true), MATCH, WRAP, 0f, 0, 4, 0, 4)
+        how.addTo(
+            act.label(
+                "• Neutral: clear, plain English\n• Casual: friendly, like texting a friend\n• Formal: polite and professional\n• Hinglish: Hindi in English letters\n• हिंदी: Hindi in Devanagari\n• 📅 Calendar: say an event like \"Meeting with Faraaz Sir on 26 Jan at 8\" and tap Save. FastChat sets the reminders and adds it to your phone calendar.\n• Edit: change the text before inserting\n• ⧉ Copy: copy the text\n• Insert ↵: put the text in the chat and send it",
+                13f, C.muted
+            ), MATCH, WRAP, 0f, 0, 0, 0, 10
+        )
         val et = EditText(act)
         et.hint = "Try it here: tap this box"
         et.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE

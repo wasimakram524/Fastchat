@@ -109,6 +109,15 @@ class BubbleService : AccessibilityService() {
     private val chips = ArrayList<TextView>()
     private val modeNames = listOf("Neutral", "Casual", "Formal", "Hinglish", "हिंदी", "📅 Calendar")
     private val calMode = 5
+    private val modeHints = listOf(
+        "Neutral: clear, plain English",
+        "Casual: friendly and relaxed, like texting a friend",
+        "Formal: polite and professional",
+        "Hinglish: Hindi written in English letters",
+        "हिंदी: Hindi in Devanagari script",
+        "Calendar: say an event, tap Save, and FastChat reminds you"
+    )
+    private var modeHint: TextView? = null
 
     private val refreshRun = Runnable { refresh() }
 
@@ -397,7 +406,13 @@ class BubbleService : AccessibilityService() {
             chipRow.addTo(c, WRAP, WRAP, 0f, if (i == 0) 0 else 4, 0, 0, 0)
         }
         chipScroll.addView(chipRow)
-        inner.addTo(chipScroll, MATCH, WRAP, 0f, 0, 0, 0, 8)
+        inner.addTo(chipScroll, MATCH, WRAP, 0f, 0, 0, 0, 4)
+        val hint = TextView(this)
+        hint.textSize = 11f
+        hint.setTextColor(C.accentText)
+        hint.setPadding(dp(6), 0, dp(6), 0)
+        modeHint = hint
+        inner.addTo(hint, MATCH, WRAP, 0f, 0, 0, 0, 6)
         updateChips()
 
         val scroll = ScrollView(this)
@@ -449,6 +464,7 @@ class BubbleService : AccessibilityService() {
     private fun langLabel() = Langs.all[langIdx].native + " → English"
 
     private fun updateChips() {
+        modeHint?.text = modeHints[mode.coerceIn(0, modeHints.size - 1)]
         for (i in chips.indices) {
             chips[i].background = rounded(if (i == mode) C.primary else C.darkChip, 18)
         }
