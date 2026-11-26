@@ -316,10 +316,10 @@ class BubbleService : AccessibilityService() {
         removeView(recBar)
         recBar = null
         state = 2
-        mode = 0
+        mode = Prefs.lastMode(this)
         output = ""
         calParsed = null
-        val conv = Converter(Langs.all[langIdx].code)
+        val conv = Converter(Langs.all[langIdx].code, Prefs.words(this))
         converter = conv
         showCard()
         cardText?.text = ""
@@ -390,6 +390,7 @@ class BubbleService : AccessibilityService() {
         for (i in modeNames.indices) {
             val c = chip(modeNames[i]) {
                 mode = i
+                if (i in 0..4) Prefs.setLastMode(this, i)
                 renderMode()
             }
             chips.add(c)

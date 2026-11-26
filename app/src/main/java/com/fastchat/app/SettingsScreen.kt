@@ -92,6 +92,24 @@ class SettingsScreen(private val act: MainActivity) {
         }
         body.addTo(sync, MATCH, WRAP, 0f, 0, 0, 0, 14)
 
+        // ---- My words ----
+        val words = act.card()
+        words.addView(act.label("My words", 18f, C.text, true))
+        words.addTo(act.label("Fix names and special words. One per line, written as  heard=correct  for example:\nफराज=Faraz\nopulence finishes=Opulence Finishes", 13f, C.muted), MATCH, WRAP, 0f, 0, 2, 0, 8)
+        val et = android.widget.EditText(act)
+        et.setText(Prefs.wordsRaw(act))
+        et.hint = "फराज=Faraz"
+        et.minLines = 3
+        et.gravity = android.view.Gravity.TOP
+        et.setTextColor(C.text)
+        et.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(e: android.text.Editable?) { Prefs.setWordsRaw(act, e?.toString() ?: "") }
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
+        words.addTo(et, MATCH, WRAP)
+        body.addTo(words, MATCH, WRAP, 0f, 0, 0, 0, 14)
+
         val about = act.card()
         about.addView(act.label("FastChat 1.0", 15f, C.text, true))
         about.addTo(act.label("Voice keyboard (Hindi, Kannada, Telugu, Tamil, Marathi, Urdu, Bengali, Gujarati → English) with Neutral, Casual, Formal and Hindi modes. Free on-device translation.", 12f, C.muted), MATCH, WRAP, 0f, 0, 4, 0, 0)

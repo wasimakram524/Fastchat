@@ -35,6 +35,23 @@ object Prefs {
     fun imeLang(ctx: Context): String = sp(ctx).getString("ime_lang", "hi") ?: "hi"
     fun setImeLang(ctx: Context, v: String) = sp(ctx).edit().putString("ime_lang", v).apply()
 
+    /** Last chosen text mode (0..4), so the card opens on the mode you use most. */
+    fun lastMode(ctx: Context): Int = sp(ctx).getInt("last_mode", 0).let { if (it in 0..4) it else 0 }
+    fun setLastMode(ctx: Context, v: Int) = sp(ctx).edit().putInt("last_mode", v).apply()
+
+    /** "My words": one pair per line, written as  heard=correct  (for example  फराज=Faraz). */
+    fun wordsRaw(ctx: Context): String = sp(ctx).getString("words", "") ?: ""
+    fun setWordsRaw(ctx: Context, v: String) = sp(ctx).edit().putString("words", v).apply()
+    fun words(ctx: Context): List<Pair<String, String>> =
+        wordsRaw(ctx).lines().mapNotNull { line ->
+            val i = line.indexOf('=')
+            if (i <= 0) null else {
+                val a = line.substring(0, i).trim()
+                val b = line.substring(i + 1).trim()
+                if (a.isEmpty() || b.isEmpty()) null else Pair(a, b)
+            }
+        }
+
     fun config(ctx: Context) = ReminderConfig(dayTimes(ctx), lead(ctx), alsoLead(ctx))
 
     // ---- History of inserted texts ----

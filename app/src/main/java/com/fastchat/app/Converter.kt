@@ -4,14 +4,25 @@ package com.fastchat.app
  * Turns what was heard into the 5 output modes:
  * 0 Neutral, 1 Casual, 2 Formal, 3 Hinglish (Hindi in Roman letters), 4 हिंदी.
  */
-class Converter(private val srcCode: String) {
+class Converter(private val srcCode: String, private val words: List<Pair<String, String>> = emptyList()) {
     var transcript = ""
         private set
     private var english: String? = null
     private var hindiText: String? = null
 
+    /** Replaces the words from "My words" (case-insensitive, whole word) so names come out right. */
+    private fun fix(t: String): String {
+        var r = t
+        for ((a, b) in words) {
+            r = Regex("(?<![\\p{L}\\p{M}\\p{N}])" + Regex.escape(a) + "(?![\\p{L}\\p{M}\\p{N}])", RegexOption.IGNORE_CASE)
+                .replace(r, Regex.escapeReplacement(b))
+        }
+        return r
+    }
+
     /** Step 1: get English from the spoken text. cb(null) = ok, cb(message) = error. */
-    fun prepare(text: String, cb: (String?) -> Unit) {
+    fun prepare(text0: String, cb: (String?) -> Unit) {
+        val text = fix(text0)
         transcript = text
         english = null
         hindiText = null
@@ -22,7 +33,7 @@ class Converter(private val srcCode: String) {
         }
         Translate.run(text, srcCode, "en") { r, err ->
             if (r != null) {
-                english = r
+                english = fix(r)
                 cb(null)
             } else {
                 cb(err ?: "Translation failed")
@@ -42,16 +53,16 @@ class Converter(private val srcCode: String) {
             return
         }
         when (mode) {
-            0 -> cb(ToneStyler.neutral(eng), null)
-            1 -> cb(ToneStyler.casual(eng), null)
-            2 -> cb(ToneStyler.formal(eng), null)
+            0 -> cb(fix(ToneStyler.neutral(eng)), null)
+            1 -> cb(fix(ToneStyler.casual(eng)), null)
+            2 -> cb(fix(ToneStyler.formal(eng)), null)
             else -> withHindi { dev, err ->
                 if (dev == null) {
                     cb(null, err)
                 } else if (mode == 4) {
                     cb(dev, null)
                 } else {
-                    cb(ToneStyler.tidy(Translit.toRoman(dev)), null)
+                    cb(fix(ToneStyler.tidy(Translit.toRoman(dev))), null)
                 }
             }
         }
