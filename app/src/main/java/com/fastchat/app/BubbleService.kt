@@ -319,7 +319,7 @@ class BubbleService : AccessibilityService() {
         mode = Prefs.lastMode(this)
         output = ""
         calParsed = null
-        val conv = Converter(Langs.all[langIdx].code, Prefs.words(this))
+        val conv = Converter(Langs.all[langIdx].code, Prefs.words(this), Prefs.names(this))
         converter = conv
         showCard()
         cardText?.text = ""
@@ -530,6 +530,8 @@ class BubbleService : AccessibilityService() {
         if (Prefs.syncPhone(this) && PhoneCalendar.hasPermission(this)) {
             val pid = PhoneCalendar.insert(this, ev)
             if (pid > 0) EventStore.replace(this, ev.copy(phoneId = pid))
+        } else if (Prefs.syncPhone(this)) {
+            note += ". Open FastChat > Home > step 5 to connect the phone calendar."
         }
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED

@@ -74,6 +74,16 @@ class HomeScreen(private val act: MainActivity) {
             downloadPacks(packs)
         }, MATCH, WRAP, 0f, 0, 12, 0, 0)
         setup.addTo(packs, MATCH, WRAP, 0f, 0, 6, 0, 0)
+        setup.addTo(stepRow("5. Connect phone calendar & reminders", PhoneCalendar.hasPermission(act), "Allow") {
+            val perms = ArrayList<String>()
+            perms.add(Manifest.permission.READ_CALENDAR)
+            perms.add(Manifest.permission.WRITE_CALENDAR)
+            if (android.os.Build.VERSION.SDK_INT >= 33) perms.add(Manifest.permission.POST_NOTIFICATIONS)
+            act.requestPerms(perms.toTypedArray()) { _ ->
+                PhoneCalendar.syncPending(act)
+                act.recreate()
+            }
+        }, MATCH, WRAP, 0f, 0, 12, 0, 0)
         body.addTo(setup, MATCH, WRAP, 0f, 0, 0, 0, 14)
 
         // ---- How to use ----

@@ -52,6 +52,18 @@ object Prefs {
             }
         }
 
+    /** Alarm sounds. Empty = phone default, "silent" = none, otherwise a sound uri. */
+    fun sound(ctx: Context, meeting: Boolean): String =
+        sp(ctx).getString(if (meeting) "snd_meeting" else "snd_task", "") ?: ""
+    fun setSound(ctx: Context, meeting: Boolean, v: String) =
+        sp(ctx).edit().putString(if (meeting) "snd_meeting" else "snd_task", v).apply()
+
+    /** Names with the correct spelling, for example Faraaz. */
+    fun names(ctx: Context): List<String> =
+        (sp(ctx).getString("names", "") ?: "").lines().map { it.trim() }.filter { it.isNotEmpty() }
+    fun setNames(ctx: Context, l: List<String>) =
+        sp(ctx).edit().putString("names", l.joinToString("\n")).apply()
+
     fun config(ctx: Context) = ReminderConfig(dayTimes(ctx), lead(ctx), alsoLead(ctx))
 
     // ---- History of inserted texts ----

@@ -146,14 +146,47 @@ object EventStore {
 }
 
 object Reminders {
-    const val CHANNEL = "fastchat_reminders"
+    private fun prefix(meeting: Boolean) = if (meeting) "fc_meeting_" else "fc_task_"
+
+    /** Meetings, calls, visits ring like an alarm; everything else uses the reminder sound. */
+    fun isMeeting(title: String): Boolean =
+        Regex("meeting|मीटिंग|call|कॉल|interview|appointment|zoom|visit|विज़िट", RegexOption.IGNORE_CASE).containsMatchIn(title)
+
+    fun soundUri(ctx: Context, meeting: Boolean): android.net.Uri? {
+        val s = Prefs.sound(ctx, meeting)
+        return when (s) {
+            "" -> android.media.RingtoneManager.getDefaultUri(
+                if (meeting) android.media.RingtoneManager.TYPE_ALARM else android.media.RingtoneManager.TYPE_NOTIFICATION
+            )
+            "silent" -> null
+            else -> android.net.Uri.parse(s)
+        }
+    }
+
+    fun channelId(ctx: Context, meeting: Boolean): String =
+        prefix(meeting) + Integer.toHexString(Prefs.sound(ctx, meeting).hashCode())
 
     fun ensureChannel(ctx: Context) {
         if (Build.VERSION.SDK_INT >= 26) {
             val nm = ctx.getSystemService(NotificationManager::class.java)
-            val ch = NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_HIGH)
-            ch.description = "Meeting and task reminders"
-            nm.createNotificationChannel(ch)
+            nm.deleteNotificationChannel("fastchat_reminders")
+            for (meeting in listOf(true, false)) {
+                val id = channelId(ctx, meeting)
+                if (nm.getNotificationChannel(id) != null) continue
+                for (c in nm.notificationChannels) {
+                    if (c.id.startsWith(prefix(meeting)) && c.id != id) nm.deleteNotificationChannel(c.id)
+                }
+                val ch = NotificationChannel(id, if (meeting) "Meeting alarms" else "Reminders", NotificationManager.IMPORTANCE_HIGH)
+                ch.description = if (meeting) "Alarm-style sound for meetings" else "Sound for tasks and reminders"
+                val attrs = android.media.AudioAttributes.Builder()
+                    .setUsage(if (meeting) android.media.AudioAttributes.USAGE_ALARM else android.media.AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                ch.setSound(soundUri(ctx, meeting), attrs)
+                ch.enableVibration(true)
+                ch.vibrationPattern = if (meeting) longArrayOf(0, 600, 300, 600, 300, 600) else longArrayOf(0, 250, 150, 250)
+                nm.createNotificationChannel(ch)
+            }
         }
     }
 
@@ -216,15 +249,17 @@ class ReminderReceiver : BroadcastReceiver() {
             context, 0, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val n = NotificationCompat.Builder(context, Reminders.CHANNEL)
+        val meeting = Reminders.isMeeting(title)
+        val n = NotificationCompat.Builder(context, Reminders.channelId(context, meeting))
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(title)
             .setContentText(Fmt.relative(at))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setCategory(if (meeting) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
             .setContentIntent(open)
             .build()
+        if (meeting) n.flags = n.flags or android.app.Notification.FLAG_INSISTENT
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.notify((System.nanoTime() % Int.MAX_VALUE).toInt(), n)
     }
@@ -237,6 +272,17 @@ class BootReceiver : BroadcastReceiver() {
 }
 
 object PhoneCalendar {
+    /** Puts events that are not in the phone calendar yet into it (after permission is allowed). */
+    fun syncPending(ctx: Context) {
+        if (!Prefs.syncPhone(ctx) || !hasPermission(ctx)) return
+        for (ev in EventStore.load(ctx)) {
+            if (ev.phoneId <= 0 && ev.at.isAfter(LocalDateTime.now())) {
+                val pid = insert(ctx, ev)
+                if (pid > 0) EventStore.replace(ctx, ev.copy(phoneId = pid))
+            }
+        }
+    }
+
     fun hasPermission(ctx: Context): Boolean =
         ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED &&
             ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED

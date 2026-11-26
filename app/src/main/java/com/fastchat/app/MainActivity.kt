@@ -26,6 +26,32 @@ class MainActivity : AppCompatActivity() {
             cb?.invoke(res.values.all { it })
         }
 
+    private var soundCb: (() -> Unit)? = null
+    private var soundMeeting = true
+    private val soundLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+            if (res.resultCode == RESULT_OK) {
+                @Suppress("DEPRECATION")
+                val uri: android.net.Uri? = res.data?.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+                Prefs.setSound(this, soundMeeting, uri?.toString() ?: "silent")
+                Reminders.ensureChannel(this)
+                soundCb?.invoke()
+            }
+        }
+
+    /** Opens the phone's sound list so the person can choose the meeting or reminder sound. */
+    fun pickSound(meeting: Boolean, cb: () -> Unit) {
+        soundMeeting = meeting
+        soundCb = cb
+        val i = android.content.Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER)
+        i.putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE,
+            if (meeting) android.media.RingtoneManager.TYPE_ALARM else android.media.RingtoneManager.TYPE_NOTIFICATION)
+        i.putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+        i.putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
+        i.putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Reminders.soundUri(this, meeting))
+        soundLauncher.launch(i)
+    }
+
     /** Asks for permissions if needed, then calls cb(true/false). */
     fun requestPerms(perms: Array<String>, cb: (Boolean) -> Unit) {
         val missing = perms.filter {
@@ -73,6 +99,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        PhoneCalendar.syncPending(this)
         // refresh the setup checklist when coming back from system settings
         if (tabViews.isNotEmpty() && currentTab == 0) showTab(0)
     }

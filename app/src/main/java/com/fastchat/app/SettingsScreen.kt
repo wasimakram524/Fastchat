@@ -92,9 +92,70 @@ class SettingsScreen(private val act: MainActivity) {
         }
         body.addTo(sync, MATCH, WRAP, 0f, 0, 0, 0, 14)
 
+        // ---- Names ----
+        val namesCard = act.card()
+        namesCard.addView(act.label("Names", 18f, C.text, true))
+        namesCard.addTo(act.label("Type a name once with the correct spelling, for example Faraaz. FastChat then fixes Faraz, Pharaj and similar spellings everywhere.", 13f, C.muted), MATCH, WRAP, 0f, 0, 2, 0, 8)
+        val nameList = LinearLayout(act)
+        nameList.orientation = LinearLayout.VERTICAL
+        val nameEt = android.widget.EditText(act)
+        nameEt.hint = "Name, e.g. Faraaz"
+        nameEt.setSingleLine(true)
+        nameEt.setTextColor(C.text)
+        fun refreshNames() {
+            nameList.removeAllViews()
+            for (n in Prefs.names(act)) {
+                val row = LinearLayout(act)
+                row.orientation = LinearLayout.HORIZONTAL
+                row.gravity = android.view.Gravity.CENTER_VERTICAL
+                row.addTo(act.label(n, 16f, C.text), 0, WRAP, 1f)
+                row.addTo(act.pill("✕", C.primarySoft, C.primary) {
+                    Prefs.setNames(act, Prefs.names(act).filter { it != n })
+                    refreshNames()
+                }, WRAP, WRAP)
+                nameList.addTo(row, MATCH, WRAP, 0f, 0, 2, 0, 2)
+            }
+        }
+        refreshNames()
+        val addRow = LinearLayout(act)
+        addRow.orientation = LinearLayout.HORIZONTAL
+        addRow.gravity = android.view.Gravity.CENTER_VERTICAL
+        addRow.addTo(nameEt, 0, WRAP, 1f)
+        addRow.addTo(act.pill("Add", C.primary, Color.WHITE) {
+            val t = nameEt.text.toString().trim()
+            if (t.isNotEmpty()) {
+                Prefs.setNames(act, (Prefs.names(act) + t).distinct())
+                nameEt.setText("")
+                refreshNames()
+            }
+        }, WRAP, WRAP, 0f, 8, 0, 0, 0)
+        namesCard.addTo(nameList, MATCH, WRAP)
+        namesCard.addTo(addRow, MATCH, WRAP, 0f, 0, 6, 0, 0)
+        body.addTo(namesCard, MATCH, WRAP, 0f, 0, 0, 0, 14)
+
+        // ---- Sounds ----
+        val snd = act.card()
+        snd.addView(act.label("Sounds", 18f, C.text, true))
+        snd.addTo(act.label("Choose a different sound for meetings and for reminders. Tap to open the list and hear each one.", 13f, C.muted), MATCH, WRAP, 0f, 0, 2, 0, 8)
+        fun soundName(meeting: Boolean): String {
+            val u = Reminders.soundUri(act, meeting) ?: return "Silent"
+            return try { android.media.RingtoneManager.getRingtone(act, u)?.getTitle(act) ?: "Default" } catch (e: Exception) { "Default" }
+        }
+        for (meeting in listOf(true, false)) {
+            val row = LinearLayout(act)
+            row.orientation = LinearLayout.HORIZONTAL
+            row.gravity = android.view.Gravity.CENTER_VERTICAL
+            row.addTo(act.label(if (meeting) "Meetings" else "Reminders", 15f, C.text), 0, WRAP, 1f)
+            val btn = act.pill(soundName(meeting), C.primarySoft, C.primary) {}
+            btn.setOnClickListener { act.pickSound(meeting) { btn.text = soundName(meeting) } }
+            row.addTo(btn, WRAP, WRAP)
+            snd.addTo(row, MATCH, WRAP, 0f, 0, 4, 0, 4)
+        }
+        body.addTo(snd, MATCH, WRAP, 0f, 0, 0, 0, 14)
+
         // ---- My words ----
         val words = act.card()
-        words.addView(act.label("My words", 18f, C.text, true))
+        words.addView(act.label("Advanced: replace words", 18f, C.text, true))
         words.addTo(act.label("Fix names and special words. One per line, written as  heard=correct  for example:\nफराज=Faraz\nopulence finishes=Opulence Finishes", 13f, C.muted), MATCH, WRAP, 0f, 0, 2, 0, 8)
         val et = android.widget.EditText(act)
         et.setText(Prefs.wordsRaw(act))
