@@ -62,9 +62,15 @@ class HomeScreen(private val act: MainActivity) {
         langRow.addTo(act.label("3. I speak", 15f, C.text), 0, WRAP, 1f)
         val langBtn = act.pill(Langs.all[Langs.indexOf(Prefs.imeLang(act))].native, C.primarySoft, C.primary) {}
         langBtn.setOnClickListener {
-            val next = (Langs.indexOf(Prefs.imeLang(act)) + 1) % Langs.all.size
-            Prefs.setImeLang(act, Langs.all[next].code)
-            langBtn.text = Langs.all[next].native
+            val names = Langs.all.map { it.native + "  (" + it.name + ")" }.toTypedArray()
+            androidx.appcompat.app.AlertDialog.Builder(act)
+                .setTitle("I speak…")
+                .setSingleChoiceItems(names, Langs.indexOf(Prefs.imeLang(act))) { dlg, which ->
+                    Prefs.setImeLang(act, Langs.all[which].code)
+                    langBtn.text = Langs.all[which].native
+                    dlg.dismiss()
+                }
+                .show()
         }
         langRow.addTo(langBtn, WRAP, WRAP)
         setup.addTo(langRow, MATCH, WRAP, 0f, 0, 10, 0, 0)

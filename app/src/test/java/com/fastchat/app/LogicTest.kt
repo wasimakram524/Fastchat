@@ -114,4 +114,11 @@ class LogicTest {
         assertTrue(Contacts.matchScore("Faraz", "Faraaz Khan") >= 60)
         assertEquals(0, Contacts.matchScore("Ibrahim", "Suresh"))
     }
+
+    @Test
+    fun hindiSpokenEnglishTime() {
+        val p = EventParser.parse("रिमाइंडर फॉर मी कॉल इब्राहिम एट 8 ओ'क्लॉक", now)
+        assertEquals(LocalTime.of(20, 0), p.time)
+        assertEquals("कॉल इब्राहिम", p.title)
+    }
 }

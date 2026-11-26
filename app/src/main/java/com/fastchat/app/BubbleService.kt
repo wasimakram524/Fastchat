@@ -428,12 +428,12 @@ class BubbleService : AccessibilityService() {
         lang.textSize = 12f
         lang.setTextColor(C.accentText)
         lang.setPadding(dp(8), dp(6), dp(8), dp(6))
-        lang.text = langLabel()
+        lang.text = langLabel() + " ▾"
         lang.setOnClickListener {
-            langIdx = (langIdx + 1) % Langs.all.size
-            Prefs.setImeLang(this, Langs.all[langIdx].code)
-            lang.text = langLabel()
-            cardStatus?.text = "Next time, speak " + Langs.all[langIdx].name
+            pickLanguage {
+                lang.text = langLabel() + " ▾"
+                cardStatus?.text = "Language set. Close this and tap the 🎤 to speak " + Langs.all[langIdx].name
+            }
         }
         head.addTo(lang, WRAP, WRAP)
         head.addTo(label("fastchat", 17f, C.accentText, true).also { it.gravity = Gravity.CENTER }, 0, WRAP, 1f)
@@ -552,6 +552,22 @@ class BubbleService : AccessibilityService() {
         val kb = imeTop() ?: (if (focusedInput() == null) sh - dp(16) else (sh * 0.55f).toInt())
         addView(outer, overlayParams(resources.displayMetrics.widthPixels - dp(24), WindowManager.LayoutParams.WRAP_CONTENT,
             Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, 0, sh - kb + dp(8)))
+    }
+
+    /** Shows the list of languages you can speak, so the right one is chosen on purpose. */
+    private fun pickLanguage(onDone: () -> Unit) {
+        val names = Langs.all.map { it.native + "  (" + it.name + ")" }.toTypedArray()
+        val d = android.app.AlertDialog.Builder(android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert))
+            .setTitle("I speak…")
+            .setSingleChoiceItems(names, langIdx) { dlg, which ->
+                langIdx = which
+                Prefs.setImeLang(this, Langs.all[which].code)
+                dlg.dismiss()
+                onDone()
+            }
+            .create()
+        d.window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+        d.show()
     }
 
     private fun langLabel() = Langs.all[langIdx].native + " → English"

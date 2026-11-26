@@ -126,10 +126,17 @@ object EventParser {
         return null
     }
 
+    /** Hindi spellings of English words that people say with times: "एट 8 ओ'क्लॉक" = "at 8 o'clock". */
+    private fun hindiEnglishWords(s: String): String {
+        var r = Regex("ओ\\s*['’]?\\s*क्लॉ?क|ओ\\s*['’]?\\s*क्लोक").replace(s, "o'clock")
+        r = Regex("(?<![\\p{L}\\p{M}])एट(?![\\p{L}\\p{M}])").replace(r, "at")
+        return r
+    }
+
     private fun stripEdges(t: String): String {
         var s = t.trim()
         s = Regex(
-            "^(?:(?:please|kindly)\\s+|remind\\s+me\\s+(?:to\\s+)?|(?:i\\s+)?(?:need|have|want|must|should)\\s+to\\s+|(?:on|at|for|by|to|and)\\s+|(?:मुझे|मेरी|मेरा|मेरे|को|पर|में|और)\\s+)",
+            "^(?:(?:please|kindly)\\s+|(?:reminder\\s+for\\s+me|reminder|रिमाइंडर\\s+फॉर\\s+मी|रिमाइंडर)\\s+|remind\\s+me\\s+(?:to\\s+)?|(?:i\\s+)?(?:need|have|want|must|should)\\s+to\\s+|(?:on|at|for|by|to|and)\\s+|(?:मुझे|मेरी|मेरा|मेरे|को|पर|में|और)\\s+)",
             RegexOption.IGNORE_CASE
         ).replace(s, "")
         s = Regex(
@@ -141,7 +148,7 @@ object EventParser {
 
     fun parse(input: String, now: LocalDateTime = LocalDateTime.now()): ParsedEvent {
         val today = now.toLocalDate()
-        var work = hindiHourWords(normalizeDigits(input)).replace('’', '\'')
+        var work = hindiEnglishWords(hindiHourWords(normalizeDigits(input))).replace('’', '\'')
         val lower = work.lowercase()
         val morning = rx(wb(MORNING)).containsMatchIn(lower)
         val afternoon = rx(wb(AFTERNOON)).containsMatchIn(lower)
