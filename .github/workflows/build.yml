@@ -31,6 +31,13 @@ jobs:
       - name: Build APK
         run: gradle assembleDebug --no-daemon
 
+      - name: Verify APK
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/aapt2 dump badging app/build/outputs/apk/debug/app-debug.apk | head -20
+          $BT/apksigner verify --verbose app/build/outputs/apk/debug/app-debug.apk
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | awk '{print $4}' | grep '^lib/' | cut -d/ -f2 | sort | uniq -c
+
       - uses: actions/upload-artifact@v4
         with:
           name: FastChat-APK
