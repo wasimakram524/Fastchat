@@ -26,6 +26,7 @@ object Langs {
 /** Free on-device translation (Google ML Kit). Language packs download once, then work offline. */
 object Translate {
     private val cache = HashMap<String, Translator>()
+    private val ready = HashSet<String>()
 
     private fun client(src: String, dst: String): Translator =
         cache.getOrPut("$src>$dst") {
@@ -43,12 +44,21 @@ object Translate {
             cb(text, null)
             return
         }
+        val key = "$src>$dst"
         val c = client(src, dst)
+        val go = {
+            c.translate(text)
+                .addOnSuccessListener { cb(it, null) }
+                .addOnFailureListener { e -> cb(null, e.message ?: "Translation failed") }
+        }
+        if (ready.contains(key)) {
+            go() // model already on the phone: translate straight away
+            return
+        }
         c.downloadModelIfNeeded(DownloadConditions.Builder().build())
             .addOnSuccessListener {
-                c.translate(text)
-                    .addOnSuccessListener { cb(it, null) }
-                    .addOnFailureListener { e -> cb(null, e.message ?: "Translation failed") }
+                ready.add(key)
+                go()
             }
             .addOnFailureListener {
                 cb(null, "Language pack needs internet to download once.")
@@ -58,7 +68,10 @@ object Translate {
     /** Downloads the model for a pair so later use works offline. */
     fun prefetch(src: String, dst: String, cb: (Boolean) -> Unit) {
         client(src, dst).downloadModelIfNeeded(DownloadConditions.Builder().build())
-            .addOnSuccessListener { cb(true) }
+            .addOnSuccessListener {
+                ready.add("$src>$dst")
+                cb(true)
+            }
             .addOnFailureListener { cb(false) }
     }
 }

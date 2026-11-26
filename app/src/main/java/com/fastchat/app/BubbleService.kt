@@ -258,6 +258,12 @@ class BubbleService : AccessibilityService() {
         )
         voice = v
         v.start(Langs.all[langIdx].speech)
+        // Load the language model while the person is still speaking, so the result appears at once.
+        val code = Langs.all[langIdx].code
+        if (code != "en") {
+            Translate.prefetch(code, "en") { }
+            Translate.prefetch("en", "hi") { }
+        }
     }
 
     private fun circle(text: String, bg: Int): TextView {
@@ -316,8 +322,8 @@ class BubbleService : AccessibilityService() {
         val conv = Converter(Langs.all[langIdx].code)
         converter = conv
         showCard()
-        cardText?.text = text
-        cardStatus?.text = "Translating…"
+        cardText?.text = ""
+        cardStatus?.text = "Converting…"
         conv.prepare(text) { err ->
             if (err != null) {
                 cardStatus?.text = err
@@ -466,6 +472,7 @@ class BubbleService : AccessibilityService() {
             return
         }
         val asked = mode
+        output = ""
         conv.render(asked) { r, err ->
             if (asked != mode) return@render
             if (r != null) {
